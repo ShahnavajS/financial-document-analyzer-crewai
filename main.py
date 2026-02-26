@@ -7,12 +7,17 @@ from datetime import datetime
 from crewai import Crew, Process
 from agents import financial_analyst, risk_assessor, document_verifier, insight_summarizer, llm
 from task import analyze_financial_document, assess_financial_risks, verify_financial_document, summarize_financial_insights, generate_executive_summary
+from database import create_tables, get_db_session
+from models import User, Analysis
 
 # Ensure environment variables are loaded
 from dotenv import load_dotenv
 load_dotenv()
 
 app = FastAPI(title="Financial Document Analyzer")
+
+# Initialize database tables on startup
+create_tables()
 
 def save_analysis_results(analysis_result: str, query: str, file_name: str):
     """Save analysis results to outputs folder with timestamp"""
@@ -76,7 +81,9 @@ async def root():
 @app.post("/analyze")
 async def analyze_document(
     file: UploadFile = File(...),
-    query: str = Form(default="Analyze this financial document")
+    query: str = Form(default="Analyze this financial document"),
+    user_name: str = Form(default=None),
+    user_email: str = Form(default=None)
 ):
     """Analyze financial document and provide comprehensive analysis"""
     # basic validation first
@@ -91,65 +98,123 @@ async def analyze_document(
     file_ext = file.filename.split('.')[-1] if '.' in file.filename else 'pdf'
     file_path = f"data/financial_document_{file_id}.{file_ext}"
     
-    try:
-        # Ensure data directory exists
-        os.makedirs("data", exist_ok=True)
-        
-        # Save uploaded file
-        with open(file_path, "wb") as f:
-            content = await file.read()
-            if not content:
-                raise HTTPException(status_code=400, detail="Uploaded file is empty")
-            f.write(content)
-        
-        # Validate query
-        if not query:
-            query = "Analyze this financial document for investment insights"
-        query = query.strip()
-            
-        # Process the financial document with all analysts
-        result = run_crew(query=query, file_path=file_path)
-        response_str = str(result)
-
-        # check that output is valid JSON
+    # Database session for this request
+    with get_db_session() as db:
         try:
-            json.loads(response_str)
-        except Exception:
-            # if LLM returned malformed output, keep original string but note issue
-            response_str = {
-                "error": "LLM output could not be parsed as JSON",
-                "raw_output": response_str
-            }
+            # Get or create user based on provided info
+            user = None
+            if user_name or user_email:
+                # Try to find existing user by email or name
+                if user_email:
+                    user = db.query(User).filter(User.email == user_email).first()
+                elif user_name:
+                    user = db.query(User).filter(User.name == user_name).first()
+                
+                # Create new user if not found
+                if not user:
+                    user = User(name=user_name, email=user_email)
+                    db.add(user)
+                    db.commit()
+            else:
+                # Create anonymous user
+                user = User(name="Anonymous", email=None)
+                db.add(user)
+                db.commit()
+            
+            # Create Analysis record with pending status
+            analysis = Analysis(
+                user_id=user.id,
+                file_name=file.filename,
+                query=query,
+                status="pending"
+            )
+            db.add(analysis)
+            db.commit()
+            analysis_id = analysis.id
+            
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+        
+        try:
+            # Ensure data directory exists
+            os.makedirs("data", exist_ok=True)
+            
+            # Save uploaded file
+            with open(file_path, "wb") as f:
+                content = await file.read()
+                if not content:
+                    raise HTTPException(status_code=400, detail="Uploaded file is empty")
+                f.write(content)
+            
+            # Validate query
+            if not query:
+                query = "Analyze this financial document for investment insights"
+            query = query.strip()
+                
+            # Process the financial document with all analysts
+            result = run_crew(query=query, file_path=file_path)
+            response_str = str(result)
 
-        # Save analysis results to outputs folder
-        output_file = save_analysis_results(
-            analysis_result=response_str,
-            query=query,
-            file_name=file.filename
-        )
-        
-        return {
-            "status": "success",
-            "query": query,
-            "analysis": response_str,
-            "file_processed": file.filename,
-            "output_file": output_file,
-            "output_message": f"Analysis saved to: {output_file}"
-        }
-        
-    except HTTPException:
-        # propagate validation errors
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error processing financial document: {str(e)}")
-    
-    finally:
-        # Clean up uploaded file
-        if os.path.exists(file_path):
+            # check that output is valid JSON
             try:
-                os.remove(file_path)
-            except:
-                pass  # Ignore cleanup errors
+                json.loads(response_str)
+            except Exception:
+                # if LLM returned malformed output, keep original string but note issue
+                response_str = json.dumps({
+                    "error": "LLM output could not be parsed as JSON",
+                    "raw_output": response_str
+                })
+
+            # Update analysis with result and completed status
+            with get_db_session() as db_update:
+                analysis_record = db_update.query(Analysis).filter(Analysis.id == analysis_id).first()
+                if analysis_record:
+                    analysis_record.analysis_result = response_str
+                    analysis_record.status = "completed"
+                    db_update.commit()
+
+            # Save analysis results to outputs folder
+            output_file = save_analysis_results(
+                analysis_result=response_str,
+                query=query,
+                file_name=file.filename
+            )
+            
+            return {
+                "status": "success",
+                "analysis_id": analysis_id,
+                "query": query,
+                "analysis": response_str,
+                "file_processed": file.filename,
+                "output_file": output_file,
+                "output_message": f"Analysis saved to: {output_file}"
+            }
+            
+        except HTTPException:
+            # Update analysis with failed status
+            with get_db_session() as db_error:
+                analysis_record = db_error.query(Analysis).filter(Analysis.id == analysis_id).first()
+                if analysis_record:
+                    analysis_record.status = "failed"
+                    db_error.commit()
+            # propagate validation errors
+            raise
+        except Exception as e:
+            # Update analysis with failed status
+            with get_db_session() as db_error:
+                analysis_record = db_error.query(Analysis).filter(Analysis.id == analysis_id).first()
+                if analysis_record:
+                    analysis_record.status = "failed"
+                    db_error.commit()
+            raise HTTPException(status_code=500, detail=f"Error processing financial document: {str(e)}")
+        
+        finally:
+            # Clean up uploaded file
+            if os.path.exists(file_path):
+                try:
+                    os.remove(file_path)
+                except:
+                    pass  # Ignore cleanup errors
 
 if __name__ == "__main__":
     import uvicorn

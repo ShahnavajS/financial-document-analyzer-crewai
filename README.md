@@ -25,11 +25,14 @@ financial-document-analyzer-debug/
 ├─ main.py                # FastAPI server, endpoints, helper functions
 ├─ task.py                # CrewAI Task definitions for analysis and risk
 ├─ tools.py               # Utility tools (PDF reader, search fallback)
+├─ database.py            # SQLAlchemy setup (engine, sessions, tables)
+├─ models.py              # ORM models (User, Analysis)
 ├─ requirements.txt       # Python dependencies
 ├─ .env                   # Local environment variables (not checked-in)
 ├─ .env.example           # Template for required variables
 ├─ README.md              # This document
 ├─ BUG_LOG.md             # Historical bug / migration notes
+├─ analysis.db            # SQLite database (auto-created on first run)
 ├─ outputs/               # Generated JSON analysis files
 ├─ data/                  # Temporary storage of uploaded files
 ├─ ...                   # additional support files (e.g., MIGRATION_GROQ_TO_OPENAI.md)
@@ -103,6 +106,86 @@ The application will refuse to start if the key is missing.
   respective modules.
 
 
+## 🗄️ Database Integration
+
+The analyzer now includes SQLite database support for persistence and audit trails.
+
+### Why Database?
+Storing analyses enables:
+- **Audit trail**: Track all document analyses with timestamp and user info
+- **Future features**: Build reporting dashboards, batch processing, or analysis history
+- **Simple persistence**: No external services needed; SQLite file stays with your project
+
+
+### What Gets Stored?
+
+**Users Table:**
+- User ID, name, email, creation timestamp
+- Automatically created on first analysis (or provide name/email explicitly)
+
+**Analyses Table:**
+- Analysis ID, associated user, file name, query, full analysis result, status, timestamp
+- Status values: `pending` (saved before processing), `completed` (analysis done), `failed` (error occurred)
+
+
+### How to Use
+
+**With user info:**
+```bash
+curl -F "file=@document.pdf" -F "query=Analyze this" \
+     -F "user_name=John" -F "user_email=john@example.com" \
+     http://localhost:8000/analyze
+```
+
+**Without user info (anonymous):**
+```bash
+curl -F "file=@document.pdf" http://localhost:8000/analyze
+```
+
+The response includes `analysis_id` so you can later query the database directly if needed.
+
+
+### How to Inspect the Database
+
+**Option 1: SQLite CLI**
+```bash
+sqlite3 analysis.db
+sqlite> SELECT * FROM users;
+sqlite> SELECT id, file_name, status, created_at FROM analyses;
+sqlite> SELECT * FROM analyses WHERE id=1\G  -- See full analysis result
+```
+
+**Option 2: Python**
+```python
+from database import get_db_session
+from models import User, Analysis
+
+with get_db_session() as db:
+    users = db.query(User).all()
+    analyses = db.query(Analysis).filter(Analysis.status == "completed").all()
+    for a in analyses:
+        print(f"{a.file_name}: {a.status}")
+```
+
+**Option 3: View SQLite file with GUI tools**
+- Download [DB Browser for SQLite](https://sqlitebrowser.org/) for visual inspection
+
+
+### How to Reset the Database
+
+**Delete the database file:**
+```bash
+rm analysis.db
+```
+The database and tables will be automatically recreated on the next API request.
+
+**Or reset programmatically:**
+```python
+from database import reset_database
+reset_database()  # Drop all tables and recreate empty schema
+```
+
+
 ## 🧪 Testing
 
 No automated tests are included in this submission (prior test files were removed). To
@@ -123,6 +206,7 @@ See `requirements.txt` for the full list. At minimum, the service requires:
 - `openai`
 - `python-dotenv`
 - `pdfplumber` (for PDF reading)
+- `sqlalchemy` (for database ORM)
 
 
 ## 🧾 Bug Log & Migration History
