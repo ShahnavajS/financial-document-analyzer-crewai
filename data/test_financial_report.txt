@@ -1,0 +1,110 @@
+FINANCIAL REPORT - Q3 2025
+
+Company: TechCorp Industries
+Reporting Period: Q3 2025 (July 1 - September 30, 2025)
+Auditor: Anderson & Associates LLP
+Status: Unaudited Interim Report
+
+INCOME STATEMENT - CONDENSED
+For the three months ended September 30, 2025 and 2024
+(In thousands USD)
+
+                                    Q3 2025    Q3 2024    Change %
+Revenue                             $45,200    $38,500    17.4%
+Cost of Goods Sold                  $28,100    $24,200    16.1%
+Gross Profit                         $17,100    $14,300    19.6%
+  Gross Margin                         37.8%      37.1%
+
+Operating Expenses:
+  Sales & Marketing                   $6,200     $5,100    21.6%
+  General & Administrative            $3,800     $3,400    11.8%
+  Research & Development              $4,500     $3,900    15.4%
+Total Operating Expenses             $14,500    $12,400    16.9%
+
+Operating Income                      $2,600     $1,900    36.8%
+Interest Expense                        ($450)     ($380)   18.4%
+Other Income                             $120        $80    50.0%
+
+Net Income Before Taxes               $2,270     $1,600    41.9%
+Income Tax Expense (25%)                ($568)     ($400)   42.0%
+Net Income                            $1,702     $1,200    41.8%
+
+Earnings Per Share (Basic)             $0.34      $0.24    41.7%
+Earnings Per Share (Diluted)           $0.33      $0.23    43.5%
+
+CONSOLIDATED BALANCE SHEET
+As of September 30, 2025 and December 31, 2024
+(In thousands USD)
+
+ASSETS
+Current Assets:
+  Cash and Cash Equivalents          $12,500     $8,200
+  Accounts Receivable                $18,700    $16,400
+  Inventory                          $14,200    $13,100
+   Total Current Assets              $45,400    $37,700
+
+Fixed Assets:
+  Property & Equipment (net)         $28,900    $26,500
+  Intangible Assets                   $8,200     $8,500
+   Total Fixed Assets                $37,100    $35,000
+
+Total Assets                         $82,500    $72,700
+
+LIABILITIES
+Current Liabilities:
+  Accounts Payable                   $12,100    $10,800
+  Short-term Debt                     $5,000     $5,000
+  Accrued Expenses                    $6,200     $5,500
+   Total Current Liabilities          $23,300    $21,300
+
+Long-term Debt                       $15,000    $15,000
+Deferred Tax Liabilities              $2,400     $2,100
+   Total Liabilities                 $40,700    $38,400
+
+STOCKHOLDERS' EQUITY
+Common Stock ($1 par value)            $5,000     $5,000
+Additional Paid-in Capital           $18,500    $18,500
+Retained Earnings                    $18,300    $10,800
+   Total Stockholders' Equity        $41,800    $34,300
+
+Total Liabilities & Equity           $82,500    $72,700
+
+Key Financial Ratios:
+  Current Ratio (Q3 2025)              1.95x      1.77x
+  Debt-to-Equity Ratio                 0.98x      1.10x
+  Return on Equity (annualized)       16.4%      14.0%
+  Return on Assets (annualized)        8.3%       6.6%
+  Net Profit Margin                    3.8%       3.1%
+
+CASH FLOW STATEMENT (Unaudited)
+Nine months ended September 30, 2025
+(In thousands USD)
+
+Operating Activities:
+  Net Income                          $4,050
+  Depreciation & Amortization         $2,100
+  Deferred Taxes                         $300
+  Changes in Working Capital          ($1,200)
+   Net Cash from Operations            $5,250
+
+Investing Activities:
+  Capital Expenditures               ($3,200)
+  Sale of Equipment                      $400
+   Net Cash from Investing            ($2,800)
+
+Financing Activities:
+  Proceeds from Debt                       $0
+  Repayment of Debt                       $0
+  Dividend Payments                   ($1,400)
+   Net Cash from Financing            ($1,400)
+
+Net Change in Cash                     $1,050
+Cash at Beginning of Period            $8,200
+Cash at End of Period                  $9,250
+
+Notes:
+1. These financial statements have been prepared in accordance with GAAP
+2. All figures are unaudited and subject to audit completion
+3. Comparative figures from prior year have been reclassified for consistency
+4. The company maintains tax contingency reserves for uncertain tax positions
+5. Subsequent events through the report date have been evaluated
